@@ -2,71 +2,90 @@ Beside of the webserver, only 5 functions are needed for the GCM functionality a
 **boolean gcmSendMsg()**
 
 _Description_<br />
-`sends message to https://android.googleapis.com/gcm/send to request a push notification to all registered Android devices`
+```
+sends message to https://android.googleapis.com/gcm/send to request a push notification to all registered Android devices
+```
 
 _Arguments_<br />
-`pushMessageIds[] Json array with the key(s) for the message(s)<br />
-pushMessages[] Json with the message(s)`
+```
+pushMessageIds[] Json array with the key(s) for the message(s)
+pushMessages[] Json with the message(s)
+```
 
 _Used_ _global_ _variables_<br />
-`Global string array *regAndroidIds[]* contains the ids<br />
-Global int *regDevNum* contains number of devices`
+```
+Global string array *regAndroidIds[]* contains the ids
+Global int *regDevNum* contains number of devices
+```
 
 _Return value_<br />
-`true if the request was successful send to the GCM server<br />
-false if sending the request to the GCM server failed`
+```true if the request was successful send to the GCM server
+false if sending the request to the GCM server failed```
 
 _Example_<br />
-`// Create messages and keys as JSON arrays<br />
-DynamicJsonBuffer jsonBufferKeys;<br />
-DynamicJsonBuffer jsonBufferMsgs;<br />
-JsonArray& msgKeysJSON = jsonBufferKeys.createArray();<br />
-JsonArray& msgsJSON = jsonBufferMsgs.createArray();<br />
-msgKeysJSON.add("sensortype");<br />
-msgKeysJSON.add("value");<br />
-msgsJSON.add("humitity");<br />
-msgsJSON.add(95);<br />
-gcmSendMsg(msgKeysJSON, msgsJSON);`
+```
+// Create messages and keys as JSON arrays
+DynamicJsonBuffer jsonBufferKeys;
+DynamicJsonBuffer jsonBufferMsgs;
+JsonArray& msgKeysJSON = jsonBufferKeys.createArray();
+JsonArray& msgsJSON = jsonBufferMsgs.createArray();
+msgKeysJSON.add("sensortype");
+msgKeysJSON.add("value");
+msgsJSON.add("humitity");
+msgsJSON.add(95);
+gcmSendMsg(msgKeysJSON, msgsJSON);
+```
 
-  **boolean writeRegIds()** _Description_
+**boolean writeRegIds()**
 
-<pre class="lang:default decode:true ">reads Android registration ids from the array regAndroidIds[] and saves them to the file gcm.txt as JSON object</pre>
+_Description_<br />
+```
+reads Android registration ids from the array regAndroidIds[] and saves them to the file gcm.txt as JSON object
+```
 
-_Arguments_
+_Arguments_<br />
+```
+none
+```
 
-<pre class="lang:default decode:true ">none</pre>
+_Used global variables_<br />
+```
+Global string array *regAndroidIds[]* contains the ids
+Global int *regDevNum* contains number of devices
+```
 
-_Used global variables_
+_Return value_<br />
+```
+true if the registration ids were successfully saved
+false if a file error occured
+```
 
-<pre class="lang:default decode:true ">Global string array *regAndroidIds[]* contains the ids
-Global int *regDevNum* contains number of devices</pre>
+**boolean getRegisteredDevices()**
 
-_Return value_
+_Description_<br />
+```
+reads Android registration ids from the file gcm.txt and stores them in the array regAndroidIds[]
+```
 
-<pre class="lang:default decode:true">true if the registration ids were successfully saved
-false if a file error occured</pre>
+_Arguments_<br />
+```
+none
+```
+_Used global variables_<br />
+```
+Global string array *regAndroidIds[]* contains the ids
+Global int *regDevNum* contains number of devices
+```
 
-  **boolean getRegisteredDevices()** _Description_
+_Return value_<br />
+```
+true if the registration ids were successfully read
+false if a file error occured or if the content of the file was corrupted
+```
 
-<pre class="lang:default decode:true ">reads Android registration ids from the file gcm.txt and stores them in the array regAndroidIds[]</pre>
-
-_Arguments_
-
-<pre class="lang:default decode:true ">none</pre>
-
-_Used global variables_
-
-<pre class="lang:default decode:true ">Global string array *regAndroidIds[]* contains the ids
-Global int *regDevNum* contains number of devices</pre>
-
-_Return value_
-
-<pre class="lang:default decode:true">true if the registration ids were successfully read
-false if a file error occured or if the content of the file was corrupted</pre>
-
-_Example_
-
-<pre class="lang:c++ decode:true">if (!getRegisteredDevice()) {
+_Example_<br />
+```
+if (!getRegisteredDevice()) {
     Serial.println("Failed to read IDs");
 } else {
     if (regDevNum != 0) { // Any devices already registered?
@@ -75,64 +94,78 @@ _Example_
             Serial.println(regAndroidIds[i]);
         }
     }
-}</pre>
+}
+```
 
-  **boolean addRegisteredDevice()** _Description_
+**boolean addRegisteredDevice()**
 
-<pre class="lang:default decode:true ">adds a new Android registration id to the file gcm.txt</pre>
+_Description_<br />
+```
+adds a new Android registration id to the file gcm.txt
+```
 
-_Arguments_
-
-<pre class="lang:default decode:true">newDeviceID String containing the registration id</pre>
+_Arguments_<br />
+```
+newDeviceID String containing the registration id
+```
 
 _Used global variables_
+```
+Global string array *regAndroidIds[]* contains the ids
+Global int *regDevNum* contains number of devices
+```
 
-<pre class="lang:default decode:true ">Global string array *regAndroidIds[]* contains the ids
-Global int *regDevNum* contains number of devices</pre>
+_Return value_<br />
+```
+true if the registration id was successfully added
+false if the registration id was invalid, if the max number of ids was reached or if a file error occured
+```
 
-_Return value_
-
-<pre class="lang:default decode:true">true if the registration id was successfully added
-false if the registration id was invalid, if the max number of ids was reached or if a file error occured</pre>
-
-_Example_
-
-<pre class="lang:default decode:true ">String newID = "XXX91bFZIZMVJPeWjfEfaqMOWctyfAOifSl6Tz52BpCVHIsGmJnq7dr8XIAueSV2SsjkTTW_vlhDGOS8t-uuITk3jAe-d8NnYuuzhGdS3jGiXpgJYFAfz1gqndx_yz0zo3cWcLsJ0Usx";
+_Example_<br />
+```
+String newID = "XXX91bFZIZMVJPeWjfEfaqMOWctyfAOifSl6Tz52BpCVHIsGmJnq7dr8XIAueSV2SsjkTTW_vlhDGOS8t-uuITk3jAe-d8NnYuuzhGdS3jGiXpgJYFAfz1gqndx_yz0zo3cWcLsJ0Usx";
 if (!addRegisteredDevice(newID)) {
     Serial.println("Failed to save ID");
 } else {
     Serial.println("Successful saved ID");
-}</pre>
+}
+```
 
-  **boolean delRegisteredDevice()** _Description_
+**boolean delRegisteredDevice()**
 
-<pre class="lang:default decode:true ">deletes one or all Android registration id(s) from the file gcm.txt</pre>
+_Description_<br />
+```
+deletes one or all Android registration id(s) from the file gcm.txt
+```
 
-_Signatures_
-
-<pre class="lang:default decode:true ">boolean delRegisterDevice();
+_Signatures_<br />
+```
+boolean delRegisterDevice();
 boolean delRegisterDevice(String delRegId);
 boolean delRegisterDevice(int delRegIndex);
-</pre>
+```
 
-_Arguments_
+_Arguments_<br />
+```
+delRegId String with the registration id to be deleted
+delRegIndex Index of the registration id to be deleted
+```
 
-<pre class="lang:default decode:true">delRegId String with the registration id to be deleted
-delRegIndex Index of the registration id to be deleted</pre>
+_Used global variables_<br />
+```
+Global string array *regAndroidIds[]* contains the ids
+Global int *regDevNum* contains number of devices
+```
 
-_Used global variables_
+_Return value_<br />
+```
+true if the registration id(s) was/were successfully deleted
+false if the registration id was not found, if the index was invalid or if a file error occured
+```
 
-<pre class="lang:default decode:true ">Global string array *regAndroidIds[]* contains the ids
-Global int *regDevNum* contains number of devices</pre>
-
-_Return value_
-
-<pre class="lang:default decode:true">true if the registration id(s) was/were successfully deleted
-false if the registration id was not found, if the index was invalid or if a file error occured</pre>
-
-_Examples_
-
-<pre class="lang:default decode:true">// Delete registration id by the id itself
+_Examples_<br />
+```
+// Delete registration id by the id itself
 String delID = "XXX91bFZIZMVJPeWjfEfaqMOWctyfAOifSl6Tz52BpCVHIsGmJnq7dr8XIAueSV2SsjkTTW_vlhDGOS8t-uuITk3jAe-d8NnYuuzhGdS3jGiXpgJYFAfz1gqndx_yz0zo3cWcLsJ0Usx";
 if (!delRegisteredDevice(delID)) {
     Serial.println("Failed to delete ID");
@@ -153,4 +186,5 @@ if (!delRegisteredDevice()) {
     Serial.println("Failed to delete IDs");
 } else {
     Serial.println("Successful deleted all IDs");
-}</pre>
+}
+```
