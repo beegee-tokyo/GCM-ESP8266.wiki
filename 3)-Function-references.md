@@ -3,13 +3,19 @@ Beside of the webserver, only 5 functions are needed for the GCM functionality a
 
 _Description_<br />
 ```
-sends message to https://android.googleapis.com/gcm/send to request a push notification to all registered Android devices
+prepares the JSON object holding the registration IDs and data and calls gcmSendOut to forward the request to the GCM server
+```
+
+_Signatures_<br />
+```
+boolean gcmSendMsg(JsonArray& pushMessageIds[], JsonArray& pushMessages);
+boolean gcmSendMsg(JsonObject& pushMessages);
 ```
 
 _Arguments_<br />
 ```
-pushMessageIds[] Json array with the key(s) for the message(s)
-pushMessages[] Json with the message(s)
+pushMessageIds Json array with the key(s) for the message(s)
+pushMessages Json array with the message(s) or Json object with key:message fields
 ```
 
 _Used_ _global_ _variables_<br />
@@ -43,6 +49,11 @@ _Description_<br />
 reads Android registration ids from the array regAndroidIds[] and saves them to the file gcm.txt as JSON object
 ```
 
+_Signatures_<br />
+```
+boolean writeRegIds();
+```
+
 _Arguments_<br />
 ```
 none
@@ -65,6 +76,11 @@ false if a file error occured
 _Description_<br />
 ```
 reads Android registration ids from the file gcm.txt and stores them in the array regAndroidIds[]
+```
+
+_Signatures_<br />
+```
+boolean getRegisteredDevices();
 ```
 
 _Arguments_<br />
@@ -102,6 +118,11 @@ if (!getRegisteredDevice()) {
 _Description_<br />
 ```
 adds a new Android registration id to the file gcm.txt
+```
+
+_Signatures_<br />
+```
+boolean addRegisteredDevice(String newDeviceID );
 ```
 
 _Arguments_<br />
@@ -187,4 +208,38 @@ if (!delRegisteredDevice()) {
 } else {
     Serial.println("Successful deleted all IDs");
 }
+```
+
+**boolean gcmSendOut()**
+
+_Description_<br />
+```
+sends message to https://android.googleapis.com/gcm/send to request a push notification to all registered Android devices
+used internal only
+```
+
+_Signatures_<br />
+```
+boolean gcmSendOut(String data);
+```
+
+_Arguments_<br />
+```
+data String with the Json object containing the reg IDs and data
+```
+
+_Used global variables_<br />
+```
+none
+```
+
+_Return value_<br />
+```
+true if the request was successful send to the GCM server
+false if sending the request to the GCM server failed
+```
+
+_Examples_<br />
+```
+used internal only
 ```
