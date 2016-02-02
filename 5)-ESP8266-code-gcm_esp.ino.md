@@ -43,7 +43,8 @@ The byte regDevNum holds the number of currently registered devices.
 
 _**The functions:**_<br />
 **boolean gcmSendMsg()**<br />
-gcmSendMsg requires two arguments. First one is a Json array with the keys (aka names of the messages), second one is a Json array with the messages itself. I chose to use Json arrays here to make it possible to have mixed type messages. e.g. some messages can be string, others be integer or float. Possible message formats:
+gcmSendMsg accepts either one or two arguments.
+If two arguments are given the first one is a Json array with the keys (aka names of the messages), second one is a Json array with the messages itself. I chose to use Json arrays here to make it possible to have mixed type messages. e.g. some messages can be string, others be integer or float. Possible message formats:
 ```
 boolean, float, double, signed char, signed long, signed int, signed short, unsigned char, unsigned long, unsigned int, unsigned short, const char *, const String &
 ```
@@ -65,6 +66,10 @@ msgsJSON.add("Solar panel active");
 gcmSendMsg(msgKeysJSON, msgsJSON);
 ```
 gcmSendMsg will send the push notification to all registered devices!
+
+gcmSendMsg can be used as well with only one argument which must be a correct formatted Json object which is directly used to build up the request to the GCM server.
+
+The first signature of the function:
 
 First step in the function is to update the list with the registered devices and do some basic checks.
 ```
@@ -117,62 +122,51 @@ The two key "registration_ids" and "data" are mandatory, the ids must be valid
     return false;
   }
 ```
-After the Json object with the registration IDs and the data is built successfully we connect to the GCM server and post the push notification request:
+After the Json object with the registration IDs and the data is built successfully gcmSendOut is called to connect to the GCM server and post the push notification request:
 ```
-  gcmClient.stop(); // Just to be sure
-  String resultJSON; // For later use
-  if (gcmClient.connect(serverName, 80)) {
-    // String postStr = "POST /gcm/send HTTP/1.1\r\n";
-    String postStr = "POST /gcm/send HTTP/1.1\r\n";
-    postStr += "Host: " + hostName + "\r\n";
-    postStr += "Accept: */";
-    postStr += "*\r\n";
-    postStr += "Authorization: key=" + API_key + "\r\n"; // Here the application specific API key is inserted
-    postStr += "Content-Type: application/json\r\n";
-    postStr += "Content-Length: ";
-    postStr += String(data.length());
-    postStr += "\r\n\r\n";
-    postStr += data; // Here the Json object with the IDs and data is inserted
-    postStr += "\r\n\r\n";
+  return gcmSendOut(data);
+}
+```
 
-    gcmClient.println(postStr); // Here we send the complete POST request to the GCM server
+The second signature of the function:
+
+First step in the function is to update the list with the registered devices and do some basic checks.
 ```
-Then we wait for the response from the GCM server to check if the request was accepted:
-```
-    // Get response from GCM server
-    String inString = "";
-    while (gcmClient.available()) 
-    {
-      char inChar = gcmClient.read();
-      inString += (char)inChar;
-    }
-    if (inString.indexOf("200 OK") >= 0) {
-      int startOfJSON = inString.indexOf("{\"multicast_id");
-      int endOfJSON = inString.indexOf("}]}");
-      resultJSON = inString.substring(startOfJSON,endOfJSON+3);
-      failReason = resultJSON;
-    } else {
-      failReason = "Sending not successful";
-    }
-    gcmClient.stop();
-  } else {
-    failReason = "Connection to GCM server failed!";
-  }
-```
-The result is somewhere hidden in the response. Best thing is to first check if the response contains "200 OK", because that means that the GCM server accepted our request. The detailed response from the GCM server is a Json object which looks like
-```
-{"multicast_id":5923791905605145654,"success":3,"failure":0,"canonical_ids":0,"results":[{"message_id":"0:1454298410810777%adf4b72ff9fd7ecd"},{"message_id":"0:1454298410810780%adf4b72ff9fd7ecd"},{"message_id":"0:1454298410810779%cbe2ca3ff9fd7ecd"}]}
-```
-Important here are the keys "success" and "failure". They tell us to how many Android devices the message was successfully transferred (or not!). For now I do not parse this result in the code but I return it to the calling code as "failReason". <br />
-Some final householding:
-```
-  if (failReason != "success") {
-    failReason = resultJSON;
+boolean gcmSendMsg(JsonObject& pushMessages) {
+  // Update list of registered devices
+  getRegisteredDevices();
+
+  if (regDevNum == 0) { // Any devices already registered?
+    failReason = "No registered devices";
     return false;
-  } else {
-    failReason = resultJSON;
-    return true;
   }
+	
+  String data;
+```
+Next we build up the Json object that needs to be sent to the GCM server. Inside the Json object is one Json array which holds the IDs we want the message to be sent to, the message itself is hold within another Json object that can contain The format is:
+```
+{"registration_ids":["--ID1--","--ID2--",...],"data":{"--KEY1--":"--VALUE1--","--KEY2--":"--VALUE2--",...}}
+```
+The two key "registration_ids" and "data" are mandatory, the ids must be valid 140 character strings, the key-value pairs must be string:value, where value can be any type as listed above. It is task of the Android app that receives the push notification to parse this key-value pairs.
+```
+  // Create JSON object with registration_ids and data
+  DynamicJsonBuffer jsonBuffer;
+  DynamicJsonBuffer jsonDataBuffer;
+
+  // Prepare JSON object
+  JsonObject& msgJSON = jsonBuffer.createObject();
+  // Add registration ids to JsonArray regIdArray in the JsonObject msgJSON
+  JsonArray& regIdArray = msgJSON.createNestedArray("registration_ids");
+  for (int i=0; i<regDevNum; i++) {
+    regIdArray.add(regAndroidIds[i]);
+  }
+  // Add JsonObject pushMessages to JsonObject msgJSON
+  msgJSON["data"] = pushMessages;
+  msgJSON.printTo(data);
+```
+After the Json object with the registration IDs and the data is built successfully gcmSendOut is called to connect to the GCM server and post the push notification request:
+```
+  return gcmSendOut(data);
 }
 ```
 
@@ -413,5 +407,72 @@ And some error handling at the end
     return true;
   }
   return false;
+}
+```
+
+**boolean gcmSendOut(String data)**<br />
+gcmSendOut is used internally only by gcmSendMsg to send the prepared data to the GCM server<be />
+First we stop eventually still running clients
+```
+boolean gcmSendOut(String data) {
+  gcmClient.stop(); // Just to be sure
+  String resultJSON; // For later use
+```
+Second we connect to the GCM server and send the POST header and body
+```
+  if (gcmClient.connect(serverName, 80)) {
+    String postStr = "POST /gcm/send HTTP/1.1\r\n";
+    postStr += "Host: " + hostName + "\r\n";
+    postStr += "Accept: */";
+    postStr += "*\r\n";
+    postStr += "Authorization: key=" + API_key + "\r\n"; // Here the application specific API key is inserted
+    postStr += "Content-Type: application/json\r\n";
+    postStr += "Content-Length: ";
+    postStr += String(data.length());
+    postStr += "\r\n\r\n";
+    postStr += data; // Here the Json object with the IDs and data is inserted
+    postStr += "\r\n\r\n";
+		
+    gcmClient.println(postStr); // Here we send the complete POST request to the GCM server
+```
+Then we wait for the response from the GCM server to check if the request was accepted:
+```
+    // Get response from GCM server
+    String inString = "";
+    while (gcmClient.available()) 
+    {
+      char inChar = gcmClient.read();
+      inString += (char)inChar;
+    }
+    if (inString.indexOf("200 OK") >= 0) {
+      int startOfJSON = inString.indexOf("{\"multicast_id");
+      int endOfJSON = inString.indexOf("}]}");
+      resultJSON = inString.substring(startOfJSON,endOfJSON+3);
+      failReason = resultJSON;
+    } else {
+      failReason = "Sending not successful";
+    }
+    gcmClient.stop();
+  } else {
+    failReason = "Connection to GCM server failed!";
+  }
+```
+The result is somewhere hidden in the response. Best thing is to first check if the response contains "200 OK", because that means that the GCM server accepted our request. The detailed response from the GCM server is a Json object which looks like
+```
+{"multicast_id":5923791905605145654,"success":3,"failure":0,"canonical_ids":0,"results":[{"message_id":"0:1454298410810777%adf4b72ff9fd7ecd"},{"message_id":"0:1454298410810780%adf4b72ff9fd7ecd"},{"message_id":"0:1454298410810779%cbe2ca3ff9fd7ecd"}]}
+```
+Important here are the keys "success" and "failure". They tell us to how many Android devices the message was successfully transferred (or not!).
+
+For now I do not parse this result in the code but I return it to the calling code as "failReason".
+
+Some final householding:
+```
+  if (failReason != "success") {
+    failReason = resultJSON;
+    return false;
+  } else {
+    failReason = resultJSON;
+    return true;
+  }
 }
 ```
